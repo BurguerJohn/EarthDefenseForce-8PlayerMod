@@ -12,7 +12,9 @@ namespace ultrawide {
 // config.ultrawide is on and every signature matches; the code patches are
 // applied per frame from the scene update, only while the screen is wider
 // than 16:9 with the game's keep-aspect option on, so 16:9 and 16:10 screens
-// stay untouched.
+// stay untouched. The scene update hook also drives the free camera, so it
+// is installed for it alone when Ultrawide is off (free_camera::Install
+// runs first).
 bool Install();
 
 // Hotkey: switches between the ultrawide picture and the original one.

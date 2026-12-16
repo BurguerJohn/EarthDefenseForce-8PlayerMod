@@ -5,6 +5,7 @@
 
 #include "crash_handler.h"
 #include "edf5_module.h"
+#include "free_camera.h"
 #include "game_patches.h"
 #include "logger.h"
 #include "mod_info.h"
@@ -67,6 +68,12 @@ EDF5MP_SelfTest(char* report, uint32_t capacity) {
     std::string ultrawide_message;
     const bool ultrawide_result = ultrawide::SelfTest(ultrawide_message);
     if (!ultrawide_message.empty()) message += "; " + ultrawide_message;
+    std::string free_camera_message;
+    const bool free_camera_result =
+        free_camera::SelfTest(free_camera_message);
+    if (!free_camera_message.empty()) {
+        message += "; " + free_camera_message;
+    }
     std::string steam_policy_message;
     const bool steam_policy_result =
         steam_capture::SelfTestInstallPolicy(steam_policy_message);
@@ -88,7 +95,8 @@ EDF5MP_SelfTest(char* report, uint32_t capacity) {
     const bool edf41_patch_result = true;
 #endif
     const bool result = protocol_result && identity_result && patch_result &&
-                        ultrawide_result && steam_policy_result &&
+                        ultrawide_result && free_camera_result &&
+                        steam_policy_result &&
                         startup_policy_result && edf41_patch_result;
     if (report && capacity) {
         const size_t copied = std::min<size_t>(message.size(), capacity - 1);

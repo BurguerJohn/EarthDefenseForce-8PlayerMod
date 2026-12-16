@@ -1,6 +1,7 @@
 #include "edf5_module.h"
 
 #include "crash_handler.h"
+#include "free_camera.h"
 #include "game_patches.h"
 #include "hook_manager.h"
 #include "logger.h"
@@ -133,6 +134,9 @@ bool Load(HMODULE plugin_module) {
     if (config.coop8 && !more_players::InstallGameHooks()) {
         return Quarantine("EDF5 Coop8 game hooks failed");
     }
+    // Optional: a signature mismatch only leaves the free camera off. Before
+    // the ultrawide hooks, which install the scene update hook it moves in.
+    free_camera::Install();
     // Optional: a signature mismatch only keeps the original 16:9 picture.
     ultrawide::Install();
 

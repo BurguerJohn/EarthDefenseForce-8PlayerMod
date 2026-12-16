@@ -107,6 +107,13 @@ struct Config {
     bool ultrawide_start_enabled = true;
     bool ultrawide_hud_corners = true;
     unsigned ultrawide_hotkey_vk = VK_HOME;
+    // Missions: the hotkey (End) detaches the camera from the soldier and
+    // flies it with WASD and the mouse; speed in metres per second and mouse
+    // sensitivity in percent.
+    bool free_camera = true;
+    unsigned free_camera_hotkey_vk = VK_END;
+    unsigned free_camera_speed = 20;
+    unsigned free_camera_mouse_sensitivity = 100;
     bool extended_enemy_health_scaling = true;
     // EnemyHealth5Players..EnemyHealth8Players; 0 = automatic step.
     float enemy_health_multipliers[4] = {0.0f, 0.0f, 0.0f, 0.0f};

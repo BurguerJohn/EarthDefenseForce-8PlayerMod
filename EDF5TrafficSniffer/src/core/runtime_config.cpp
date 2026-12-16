@@ -374,6 +374,14 @@ capture::Config Load(HMODULE plugin_module) {
         kCoop8, kLegacyCoop8, L"UltrawideHudCorners", true);
     config.ultrawide_hotkey_vk = IniUIntWithLegacy(
         kCoop8, kLegacyCoop8, L"UltrawideHotkeyVK", VK_HOME, 1, 255);
+    config.free_camera = IniBoolWithLegacy(
+        kCoop8, kLegacyCoop8, L"FreeCamera", true);
+    config.free_camera_hotkey_vk = IniUIntWithLegacy(
+        kCoop8, kLegacyCoop8, L"FreeCameraHotkeyVK", VK_END, 1, 255);
+    config.free_camera_speed = IniUIntWithLegacy(
+        kCoop8, kLegacyCoop8, L"FreeCameraSpeed", 20, 1, 1000);
+    config.free_camera_mouse_sensitivity = IniUIntWithLegacy(
+        kCoop8, kLegacyCoop8, L"FreeCameraMouseSensitivity", 100, 10, 1000);
     config.extended_enemy_health_scaling = IniBoolWithLegacy(
         kCoop8, kLegacyCoop8, L"ExtendedEnemyHealthScaling", true);
     constexpr const wchar_t* kEnemyHealthKeys[] = {

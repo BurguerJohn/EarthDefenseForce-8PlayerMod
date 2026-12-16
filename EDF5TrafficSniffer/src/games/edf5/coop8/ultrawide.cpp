@@ -3,6 +3,7 @@
 
 #include "ultrawide.h"
 
+#include "free_camera.h"
 #include "hook_manager.h"
 #include "logger.h"
 
@@ -295,6 +296,8 @@ uint64_t g_tramp_view_refresh = 0;
 uint64_t g_tramp_set_viewport = 0;
 uint64_t g_tramp_ortho = 0;
 uint64_t g_tramp_perspective = 0;
+// The ultrawide picture hooks are all in place (the scene update hook may
+// also run for the free camera alone).
 std::atomic<bool> g_installed{false};
 std::atomic<bool> g_enabled{true};
 // GetTickCount64 when the current mission was first seen, 0 outside one.
@@ -517,9 +520,14 @@ using ultrawide::HookRegs;
 
 // 0x611BB0(scene manager, ...): once per frame on the game thread, at the
 // point where EDF5 itself refreshes scene views. The picture is switched
-// here: code patches, then the views' render targets.
+// here: code patches, then the views' render targets. The free camera moves
+// here too, before the scene updates its cameras.
 extern "C" uint64_t EDF5MP_UwSceneUpdate(HookRegs* regs) {
     using namespace ultrawide;
+    free_camera::OnSceneUpdate(static_cast<uintptr_t>(regs->rcx));
+    if (!g_installed.load(std::memory_order_acquire)) {
+        return g_tramp_scene_update;
+    }
     const Layout layout = ReadLayout();
     const uint64_t mission_since =
         g_mission_since.load(std::memory_order_acquire);
@@ -660,7 +668,9 @@ bool Install() {
     const auto& config = capture::GetConfig();
     g_enabled.store(config.ultrawide && config.ultrawide_start_enabled,
                     std::memory_order_release);
-    if (!config.ultrawide) return true;
+    // The scene update hook also drives the free camera (installed first).
+    const bool free_camera_frame = free_camera::Installed();
+    if (!config.ultrawide && !free_camera_frame) return true;
     HMODULE module = GetModuleHandleW(nullptr);
     g_base = reinterpret_cast<uintptr_t>(module);
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(module);
@@ -705,7 +715,7 @@ bool Install() {
     }
     g_corners_supported = corners_ok;
 
-    bool hooked = functions_ok && patches_ok;
+    bool hooked = config.ultrawide && functions_ok && patches_ok;
     hooked = hooked &&
         hooks::Address(reinterpret_cast<void*>(g_base + kViewRefreshRva),
                        reinterpret_cast<void*>(&edf5mp_uw_stub_view_refresh),
@@ -729,12 +739,15 @@ bool Install() {
         g_corners_supported = corners_ok;
     }
     // Last: the scene update switches the picture, so it only runs once the
-    // other hooks are in place.
-    hooked = hooked &&
+    // other hooks are in place (or for the free camera alone).
+    const bool frame_hooked = (hooked || free_camera_frame) &&
+        Matches(kSceneUpdateRva, kSceneUpdateSignature,
+                sizeof(kSceneUpdateSignature)) &&
         hooks::Address(reinterpret_cast<void*>(g_base + kSceneUpdateRva),
                        reinterpret_cast<void*>(&edf5mp_uw_stub_scene_update),
                        reinterpret_cast<void**>(&g_tramp_scene_update),
                        "ultrawide scene update", false);
+    hooked = hooked && frame_hooked;
     g_installed.store(hooked, std::memory_order_release);
     EDF5_CAPTURE_EVENT(hooked ? capture::Level::Info : capture::Level::Warning,
                        "more_players", "ultrawide_installed",
@@ -746,7 +759,9 @@ bool Install() {
                            .Bool("hud_corners_enabled",
                                  config.ultrawide_hud_corners)
                            .UInt("hud_gauges_found", gauges_found)
-                           .UInt("hotkey_vk", config.ultrawide_hotkey_vk));
+                           .UInt("hotkey_vk", config.ultrawide_hotkey_vk)
+                           .Bool("free_camera_frame",
+                                 free_camera_frame && frame_hooked));
     return hooked;
 }
 

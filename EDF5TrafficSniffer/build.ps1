@@ -55,6 +55,7 @@ $cppSources = @(
     (Join-Path $project 'src\games\edf5\coop8\game_patches.cpp'),
     (Join-Path $project 'src\games\edf5\coop8\stats_overlay.cpp'),
     (Join-Path $project 'src\games\edf5\coop8\ultrawide.cpp'),
+    (Join-Path $project 'src\games\edf5\coop8\free_camera.cpp'),
     (Join-Path $project 'src\games\edf5\sniffer\steam_hooks.cpp'),
     (Join-Path $project 'src\shared\steam_legacy\steam_user_auth.cpp'),
     (Join-Path $project 'src\shared\steam_legacy\steam_friends.cpp'),

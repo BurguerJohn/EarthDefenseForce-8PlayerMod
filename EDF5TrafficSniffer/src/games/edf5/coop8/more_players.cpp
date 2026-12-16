@@ -4,6 +4,7 @@
 #include "more_players.h"
 
 #include "crash_handler.h"
+#include "free_camera.h"
 #include "game_patches.h"
 #include "hook_manager.h"
 #include "logger.h"
@@ -15358,6 +15359,8 @@ bool FocusedHotkeyDown(unsigned virtual_key) {
 DWORD WINAPI HotkeyMain(void*) {
     bool was_ultrawide_down = false;
     uint64_t ultrawide_last_toggle = 0;
+    bool was_free_camera_down = false;
+    uint64_t free_camera_last_toggle = 0;
     bool was_stats_overlay_down = false;
     unsigned stats_overlay_rejections_logged = 0;
     unsigned stats_overlay_messages_seen = 0;
@@ -15405,6 +15408,7 @@ DWORD WINAPI HotkeyMain(void*) {
         const bool in_mission =
             GetCombatStats(mission_stats) && mission_stats.in_mission;
         ultrawide::SetMissionActive(in_mission);
+        free_camera::Poll(in_mission);
         if (capture::GetConfig().stats_overlay_enabled &&
             capture::GetConfig().stats_overlay_start_visible && in_mission) {
             stats_overlay::EnsureInstalled();
@@ -15451,6 +15455,14 @@ DWORD WINAPI HotkeyMain(void*) {
             ultrawide::Toggle();
         }
         was_ultrawide_down = ultrawide_down;
+        const bool free_camera_down = capture::GetConfig().free_camera &&
+            FocusedHotkeyDown(capture::GetConfig().free_camera_hotkey_vk);
+        if (free_camera_down && !was_free_camera_down &&
+            stats_overlay_now - free_camera_last_toggle >= 250) {
+            free_camera_last_toggle = stats_overlay_now;
+            free_camera::Toggle();
+        }
+        was_free_camera_down = free_camera_down;
         if (add_down && !was_add_down) TryAddBot(lobby, feedback);
         if (remove_down && !was_remove_down) TryRemoveBot(lobby, feedback);
         if (ready_down && !was_ready_down) RequestReadyBots(lobby, feedback);
